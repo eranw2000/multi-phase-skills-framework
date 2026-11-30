@@ -137,13 +137,9 @@ It reads `claude agents --json` and lists background sessions in `blocked` that 
 - **Capture anything real into the project's `TODO.md` FIRST** (via the `todo` skill), and save any drafted artifact into the project data dir so it does not die with the job.
 - Then hand over the `claude rm <id>` lines for the ones that are safe to remove, or say to press Ctrl+X twice on them in the agent view. Do not run them yourself: removing a session discards its content.
 
-### 5. Build the summary page
+### 5. Final assistant message
 
-Every close ends with one visual page. **Run the `session-summary` skill: read `~/.claude/skills/session-summary/SKILL.md` in full and follow it**, never a summary of it. That skill owns the page; this step only calls it, after the save and the cleanup, so its `saved` and `cleaned` tiles are real. Never skipped.
-
-### 6. Final assistant message
-
-Save-context has already reported what it saved. **Give the summary page's absolute path on its own line first** (and its visible copy path where the project keeps one); the page holds the detail, so keep the chat lines short. **Add to that report rather than repeating it:** what step 0 found running and what the user chose, what step 1 stopped and where its findings went (or "nothing was running"), what was cleaned up, and the stale-job line. Then close with one short confirmation, e.g.:
+Save-context has already reported what it saved. **Add to that report rather than repeating it:** what step 0 found running and what the user chose, what step 1 stopped and where its findings went (or "nothing was running"), what was cleaned up, and the stale-job line. Then close with one short confirmation, e.g.:
 
 > Context saved (CLAUDE.md + 1 memory). Added 3 open items to TODO.md (2 Active, 1 Parked). Stopped the dev server on :8002 and the background poll job. This session is wrapped up (also ran close-session), you can close the window whenever.
 
