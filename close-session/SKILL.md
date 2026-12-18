@@ -132,19 +132,15 @@ leave it and say so.
 
 If you're unsure whether a process belongs to this session, leave it and say so in the report rather than risk killing something the user needs.
 
-### 4. Sweep stale background jobs (cross-session hygiene)
+### 4. Old background sessions belong to `clean-sessions`
 
-Unlike the step above, this one is not about THIS session. A background job whose session ended without a terminal signal rests in state `blocked` forever and nothing expires it. That state is what the startup page shows as "Needs input", so it accumulates and competes with `TODO.md`, which is the list the user actually works from. On a real setup, dozens of jobs piled up over two months, and exactly ONE held a live uncaptured action.
+Unlike the step above, this one is not about THIS session. Old background sessions in the agent view are `clean-sessions`' job: it owns the age rules (Done after 3 idle days, Needs-input or Stopped after 7), and it saves to-dos, rules and files before anything goes.
+When the clean-sessions skill is not installed (it ships in the claude-maintenance-skills pack), skip this step.
+Here, only count them, and never remove one:
 
-Report it every time. The script only reports; removing a job is the user's own step:
+Run the clean-sessions skill's `scan` command for this project (its Step 1 gives it); it reads only.
 
-    python3 ~/.claude/skills/close-session/prune_stale_jobs.py
-
-It reads `claude agents --json` and lists background sessions in `blocked` that started 14 or more days ago, one line each, followed by a `claude rm <id>` line per session. It never deletes anything. When it lists sessions:
-
-- **Read them before anyone removes one.** The 14-day window keeps a job the user was blocked on last week out of the list, but an older one can still hold a real pending ask, a drafted message, or a question no TODO ever captured. Open it in the agent view (`claude agents`) and read its last message.
-- **Capture anything real into the project's `TODO.md` FIRST** (via the `todo` skill), and save any drafted artifact into the project data dir so it does not die with the job.
-- Then hand over the `claude rm <id>` lines for the ones that are safe to remove, or say to press Ctrl+X twice on them in the agent view. Do not run them yourself: removing a session discards its content.
+None to remove: say so in one line. Any: give the count in one line and say the order for a finished project: this close, then the clean-sessions skill, then the salvage-session-archives skill.
 
 ### 5. Final assistant message
 
