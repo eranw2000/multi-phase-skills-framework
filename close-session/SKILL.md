@@ -1,7 +1,7 @@
 ---
 model: opus
 name: close-session
-description: End-of-session save AND cleanup. First checks that no helper agent or background command is still running or ended interrupted, and if one is, asks whether to wait for it or close now. Then makes running helper agents report what they found and records how to restart any stopped work, so the next session resumes from that point. Runs the whole of /save-context by reading that skill's own file, never a copy of it, then cleans up the shells, dev servers, and background agents/tasks this session spawned. Does NOT close the Terminal window. Use when the user says "this thread is done", "close this session", "end session", "end of session", "save and close", "wrap up and exit", "we're done, close this", or any variant signaling "save context and tidy up this session". For save-only without cleanup, use /save-context instead.
+description: End-of-session save AND cleanup. First checks that no helper agent or background command is still running or ended interrupted, and if one is, asks whether to wait for it or close now. Then makes running helper agents report what they found and records how to restart any stopped work, so the next session resumes from that point. Runs the whole of /save-context by reading that skill's own file, never a copy of it, then cleans up the shells, dev servers, and background agents/tasks this session spawned, sorts this session's scratch into rules, to-dos and files for approval before emptying it, and offers to run salvage-session-archives when other sessions left leftovers. Does NOT close the Terminal window. Use when the user says "this thread is done", "close this session", "end session", "end of session", "save and close", "wrap up and exit", "we're done, close this", or any variant signaling "save context and tidy up this session". For save-only without cleanup, use /save-context instead.
 disable-model-invocation: false
 ---
 
@@ -100,11 +100,22 @@ Tear down anything THIS session started, so nothing keeps running after the thre
 - **Background dev servers / app processes** this session launched (e.g. `manage.py runserver`, `npm run dev`, `vite`, a watch process). Identify them by the port/command you started, confirm they match what you launched, then stop them (`kill <pid>`).
 - **Background Bash jobs** still running from this session (pollers, `tail -f`, monitors). Stop them.
 - **Background agents / tasks** this session spawned that are still active, which after step 1 should only be ones that ignored the stop message. Find them with `ListAgents` (rows marked `running`), not from completion notices: an agent wakes again on a message queued to it after its notice.
-- **This session's scratch** in `$CLAUDE_JOB_DIR/tmp` is not cleaned up automatically in
-  practice. It goes only when the job itself is deleted, and jobs are rarely deleted,
-  so it piles up. List this session's scratch and copy anything durable into
-  `~/.claude/projects/<project>/` before the thread ends. Leave re-derivable scratch
-  (clones, build output, caches) alone. The next step sweeps the backlog.
+- **This session's scratch: salvage it, then empty it.** Scratch in `$CLAUDE_JOB_DIR/tmp`
+  (and the project's `.scratch/` if it has one) is not cleaned up automatically: Claude
+  Code does not track the files a session makes, so it piles up. This is the best moment
+  to sort it, because the session still knows what each file was for:
+  1. List it. Skip re-derivable items (clones, build output, caches).
+  2. Sort everything else into the three buckets `salvage-session-archives` uses (a rule
+     for CLAUDE.md, a to-do for TODO.md, or its own file in `~/.claude/projects/<project>/`).
+     Read that skill's steps 6 and 7 for the review and the write; do it inline, with no
+     subagent, since this session already knows the material.
+  3. Show the sorted list and get one approval with `AskUserQuestion`, write what was
+     approved, then empty the scratch. Nothing durable found: say so in one line and empty it.
+- **Leftovers from OTHER sessions** (crashes, `/clear`, sessions that never closed): count
+  this project's transcripts and scratch folders that `salvage-session-archives` step 2
+  would find. None: say so in one line. Any: report the count and oldest date, then ask
+  with `AskUserQuestion`: **Salvage now** (run that skill in full, passing the project name)
+  or **Later** (add a to-do to salvage them, via the `todo` skill). Never mine them here.
 
 **A COMMAND PATTERN MATCHES OTHER SESSIONS' WORK, so identify a process by its JOB
 ID and not by what it is running.** On a real project, a close searched for its own
@@ -127,9 +138,7 @@ Unlike the step above, this one is not about THIS session. A background job whos
 
 Report it every time. The script only reports; removing a job is the user's own step:
 
-```sh
-python3 ~/.claude/skills/close-session/prune_stale_jobs.py
-```
+    python3 ~/.claude/skills/close-session/prune_stale_jobs.py
 
 It reads `claude agents --json` and lists background sessions in `blocked` that started 14 or more days ago, one line each, followed by a `claude rm <id>` line per session. It never deletes anything. When it lists sessions:
 
@@ -139,11 +148,14 @@ It reads `claude agents --json` and lists background sessions in `blocked` that 
 
 ### 5. Final assistant message
 
-Save-context has already reported what it saved. **Add to that report rather than repeating it:** what step 0 found running and what the user chose, what step 1 stopped and where its findings went (or "nothing was running"), what was cleaned up, and the stale-job line. Then close with one short confirmation, e.g.:
+Save-context has already reported what it saved. **Add to that report rather than repeating it:** what step 0 found running and what the user chose, what step 1 stopped and where its findings went (or "nothing was running"), what was cleaned up, and the old-sessions line. Then close with one short confirmation, e.g.:
 
 > Context saved (CLAUDE.md + 1 memory). Added 3 open items to TODO.md (2 Active, 1 Parked). Stopped the dev server on :8002 and the background poll job. This session is wrapped up (also ran close-session), you can close the window whenever.
 
 **Name the close in that line, every time.** Because this skill ran, the confirmation says "This session is wrapped up (also ran close-session)", and any "Session saved" line in the same message says "Session saved (with close-session)". A save alone, with no close, keeps the plain words, so the reader can tell at a glance whether `/close-session` still has to be run. A "STOPPED" line never means the close ran.
+
+**Print the resume line itself, never only where it is.** When the save's next-session pin holds a line to paste into the fresh session (a `text` code block), copy THIS session's line into the final message, word for word, in its own `text` code block, under a short heading such as "Paste this into the new session". Read it from the pin as written on disk in this turn, never from memory. "Paste the pin's line from TODO.md" is not enough: the reader then has to open a hidden file to find it. When the pin holds lines from other sessions too, print only this session's and say in one line that the others belong to their own sessions. When the pin has no such line, say so in one line.
+
 
 **Every close ends its final message with this bold line, on its own, even when the save ran earlier in the session and was not repeated:**
 
