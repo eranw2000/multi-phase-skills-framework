@@ -84,12 +84,9 @@ order, following that file rather than any summary of it. Do not count its steps
 here and do not name them: that file owns its own shape and changes without
 telling this one.
 
-**Do NOT restate those steps here, and do not re-run any of them below.** This file
-used to carry an inline copy of four of them under the words "execute every step
-verbatim". Save-context then grew and the copy silently described half the
-skill, while this file separately repeated the TODO capture, the pin and the board
-sync as a second step of its own, so a close ran them twice and read the older wording for the
-rest. One owner per rule: save-context owns the whole save, and this file owns only
+**Do NOT restate those steps here, and do not re-run any of them below.**
+A copy here goes stale as save-context changes, and a step run twice repeats its writes.
+One owner per rule: save-context owns the whole save, and this file owns only
 what a close adds on top of it.
 
 If any part of the save fails, surface the error and STOP. Do not clean up.
@@ -118,11 +115,9 @@ Tear down anything THIS session started, so nothing keeps running after the thre
   or **Later** (add a to-do to salvage them, via the `todo` skill). Never mine them here.
 
 **A COMMAND PATTERN MATCHES OTHER SESSIONS' WORK, so identify a process by its JOB
-ID and not by what it is running.** On a real project, a close searched for its own
-finished background work by tool name, and the search returned a LIVE reviewer that
-belonged to another session, on a different repository, minutes into its run. Killing
-it would have destroyed that session's review with no sign of what happened. Parallel
-sessions run the same tools, so the tool name is the one thing that cannot tell them apart.
+ID and not by what it is running.** A search by tool name also finds the same tool
+running for other sessions, and stopping it ends their work. Parallel sessions run the
+same tools, so the tool name cannot tell them apart.
 
 The check is free, because a backgrounded command carries its own job directory in
 its command line: compare that against `$CLAUDE_JOB_DIR`. A process whose path names
@@ -132,19 +127,17 @@ leave it and say so.
 
 If you're unsure whether a process belongs to this session, leave it and say so in the report rather than risk killing something the user needs.
 
-### 4. Sweep stale background jobs (cross-session hygiene)
+### 4. Old background sessions belong to `clean-sessions`
 
-Unlike the step above, this one is not about THIS session. A background job whose session ended without a terminal signal rests in state `blocked` forever and nothing expires it. That state is what the startup page shows as "Needs input", so it accumulates and competes with `TODO.md`, which is the list the user actually works from. On a real setup, dozens of jobs piled up over two months, and exactly ONE held a live uncaptured action.
+Unlike the step above, this one is not about THIS session. Old background sessions in the agent view are `clean-sessions`' job: it owns the age rules (Done after 3 idle days, Needs-input or Stopped after 7), and it saves to-dos, rules and files before anything goes.
+When the clean-sessions skill is not installed (it ships in the claude-maintenance-skills pack), skip this step.
+Here, only count them, and never remove one. The scan reads only. Its scope is this project's folder under `~/.claude/projects` (`--project=<name>`), or `--all` when this session runs in no project folder:
 
-Report it every time. The script only reports; removing a job is the user's own step:
+Run `scan --project=<name>` with the `scripts/clean_sessions.py` of the clean-sessions skill (its Step 1 shows the full command).
 
-    python3 ~/.claude/skills/close-session/prune_stale_jobs.py
-
-It reads `claude agents --json` and lists background sessions in `blocked` that started 14 or more days ago, one line each, followed by a `claude rm <id>` line per session. It never deletes anything. When it lists sessions:
-
-- **Read them before anyone removes one.** The 14-day window keeps a job the user was blocked on last week out of the list, but an older one can still hold a real pending ask, a drafted message, or a question no TODO ever captured. Open it in the agent view (`claude agents`) and read its last message.
-- **Capture anything real into the project's `TODO.md` FIRST** (via the `todo` skill), and save any drafted artifact into the project data dir so it does not die with the job.
-- Then hand over the `claude rm <id>` lines for the ones that are safe to remove, or say to press Ctrl+X twice on them in the agent view. Do not run them yourself: removing a session discards its content.
+Count only the sessions marked `remove` or `summarize-then-remove`; `keep` rows are not old. None: say so in one line. Any: give the count in one line and say the order for a finished project: this close, then
+the clean-sessions skill, then the salvage-session-archives skill. When the skill is not installed, the old-sessions line says so.
+A scan that exits non-zero is not a zero: the old-sessions line says the count could not be read, with the reason it printed.
 
 ### 5. Final assistant message
 
