@@ -101,6 +101,11 @@ Categories to sweep:
   One measured case: a plan said a reader used "a few hundred MB, independent of
   input size"; one full-run peak read flat, while one column was converted whole,
   about 1.1 GB at the largest allowed input.
+- Rules that let things through beside rules that keep things out: when a plan has both
+  over the same items (files, folders, users, rows), COUNT the real items that one rule
+  admits and another forbids, by command over the real data (`git ls-files`, a query), and
+  report the count. A test fixture or a plan's own example is not the real data: a fixture
+  that leaves out a shape (an ignored folder the real tree tracks) hides the clash.
 - The plan's load-bearing PREMISE, including one it inherited rather than proposed. Ask
   what single claim decides this plan's SCOPE, then ask whether that claim was measured
   or merely read somewhere. A premise sourced from the project's own code comments, its
@@ -144,7 +149,9 @@ For each weak spot, one entry:
   matters, and a recommended resolution.
 
 Order by severity: the ones that would break the result or surprise the user first,
-cosmetic last. End with a one-line count (N weak spots: M high, K medium, J low). If the
+cosmetic last. End with a one-line count (N weak spots: M high, K medium, J low). Make each
+number by counting the entries you wrote under that severity, after the report is final, and
+make N their sum; a total that does not add up makes the caller distrust every finding. If the
 plan is genuinely solid, say so plainly and list only the little you found; do not
 manufacture concerns to pad the report.
 
