@@ -13,7 +13,7 @@ Three things decide whether this save is worth anything, and all three happen be
 
 **The save runs in ONE turn, start to finish. Never end the turn to wait for background work.** A command that outlives the Bash tool's default two minutes is moved to the background, and ending the turn to wait for it splits the save in two: its completion notice arrives as a new entry between the save and the rest of it. Anything that reads "the save is the last thing that happened" then treats the save as overtaken, and a session interrupted in that gap is left half saved.
 
-**How to wait instead:** give any command that may run long an explicit `timeout` (up to 600000 ms) so it stays in the foreground. If it can run longer than that, start it in the background and wait on its output file with `Monitor` and an until-condition, still inside the turn. This covers every step.
+**How to wait instead:** give any command that may run long an explicit `timeout` (up to 600000 ms) so it stays in the foreground. If it can run longer than that, start it in the background and wait on its output file with `Monitor` and an until-condition, still inside the turn. This covers every step, a workflow improvement from step 7 included.
 
 ## Steps
 

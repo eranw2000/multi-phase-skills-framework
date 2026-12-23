@@ -66,6 +66,18 @@ Do not batch the weak spots into one big question. Do not move past a weak spot 
 is Fixed or Accepted. If resolving one changes the plan enough to raise a new weak spot,
 add it to the list.
 
+### 3b. Re-audit the fixed plan when a fix changed its steps
+
+The step 2 audit read the plan BEFORE the fixes, so a fix can break another step and no one
+reads the result. When every weak spot is Fixed or Accepted, list the Fixed edits that added,
+removed or moved a step, or changed what a step drops, rewrites or regenerates. If the list
+is not empty, spawn `plan-auditor` again on the edited plan, naming those edits in its brief
+and asking it to check every other step against them (above all, a check that now reads
+files a later step changes). Drive its new weak spots through step 3.
+
+Done when a re-audit raises nothing new, or the list was empty and you said so in one line.
+After two re-audits that still raise new weak spots, ask the user whether to go on.
+
 ### 4. Confirm shared understanding and release
 
 When every weak spot is Fixed or Accepted:
